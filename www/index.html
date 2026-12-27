@@ -749,12 +749,26 @@ details.fold[open] summary::after { content: "접기 ▴"; }
         <input id="socTarget" type="number" inputmode="numeric" min="1" max="100" step="1" value="80">
       </div>
     </div>
+    <div class="field" style="margin-top:10px">
+      <label for="socOperator">충전 사업자 (회원가 기준)</label>
+      <select id="socOperator" style="min-height:44px">
+        <option value="env">환경부 · 한전 (공공 회원가)</option>
+        <option value="everon">에버온</option>
+        <option value="chaevi">채비 (일반 회원가)</option>
+        <option value="epit_prime">현대 E-pit (프라임 · 현기제)</option>
+        <option value="epit">현대 E-pit (일반 회원가)</option>
+        <option value="tesla">테슬라 슈퍼차저 (변동 참고)</option>
+        <option value="gs">GS차지비</option>
+        <option value="custom">내 설정 단가 직접 사용</option>
+      </select>
+    </div>
     <div class="seg" style="grid-template-columns: repeat(4, 1fr); margin-top:10px" role="group" aria-label="충전기 출력 선택">
       <button type="button" data-kw="7" class="active">7kW</button>
       <button type="button" data-kw="50">50kW</button>
       <button type="button" data-kw="100">100kW</button>
       <button type="button" data-kw="200">200kW</button>
     </div>
+    <p class="note" style="margin:6px 2px 0">* 2026.12 공개 공시 기본 회원요금 참고치이며, 현장·멤버십·시간대에 따라 다를 수 있습니다.</p>
     <div class="grid-2" style="margin-top:12px">
       <div class="stat">
         <p class="stat-k">예상 결제 요금</p>
@@ -1201,18 +1215,42 @@ function loadState() {
 
 let chargerKw = 7;
 
+const OPERATOR_RATES = {
+  env:        { label: "환경부·한전", 7: 295.0, 50: 325.6, 100: 348.4, 200: 393.1 },
+  everon:     { label: "에버온",      7: 296.0, 50: 296.0, 100: 296.0, 200: 296.0 },
+  chaevi:     { label: "채비",        7: 289.0, 50: 410.0, 100: 430.0, 200: 430.0 },
+  epit_prime: { label: "E-pit 프라임", 7: 290.0, 50: 325.0, 100: 325.0, 200: 325.0 },
+  epit:       { label: "E-pit 일반",  7: 290.0, 50: 350.0, 100: 350.0, 200: 390.0 },
+  tesla:      { label: "테슬라",      7: 339.0, 50: 339.0, 100: 339.0, 200: 339.0 },
+  gs:         { label: "GS차지비",    7: 295.0, 50: 340.0, 100: 345.0, 200: 345.0 }
+};
+
 function calcSoc() {
+  const car = getCarById(document.getElementById("carSelect").value);
   const start = Math.min(99, Math.max(0, num("socStart")));
   const target = Math.min(100, Math.max(start + 1, num("socTarget")));
-  const bat = Math.max(1, num("battery"));
+  const bat = Math.max(0, num("battery"));
   const lossRate = Math.min(25, Math.max(0, num("lossRate")));
   const lossFactor = 1 / (1 - lossRate / 100);
   const slowRate = Math.max(0, num("slowRate"));
   const fastRate = Math.max(0, num("fastRate"));
   const cardDiscount = Math.min(80, Math.max(0, num("cardDiscount")));
 
-  const rawRate = chargerKw <= 11 ? slowRate : fastRate;
+  const opSel = document.getElementById("socOperator");
+  const opKey = opSel ? opSel.value : "env";
+  const opData = OPERATOR_RATES[opKey];
+  const rawRate = opData ? opData[chargerKw] : (chargerKw <= 11 ? slowRate : fastRate);
   const effRate = rawRate * (1 - cardDiscount / 100);
+  const opLabel = opData ? opData.label : "설정 단가";
+
+  if (!car || bat <= 0) {
+    document.getElementById("socCost").textContent = "—";
+    document.getElementById("socKwh").textContent = "차종 미선택";
+    document.getElementById("socTime").textContent = "—";
+    document.getElementById("socNote").textContent = `${opLabel} · ${chargerKw}kW · ${effRate.toFixed(1).replace(/\.0$/,"")}원/kWh`;
+    return;
+  }
+
   const needNetKwh = bat * ((target - start) / 100);
   const billedKwh = needNetKwh * lossFactor;
   const estCost = billedKwh * effRate;
@@ -1224,7 +1262,7 @@ function calcSoc() {
   document.getElementById("socCost").textContent = `${fmt(estCost)}원`;
   document.getElementById("socKwh").textContent = `결제 ${billedKwh.toFixed(1)} kWh (손실 ${lossRate}%)`;
   document.getElementById("socTime").textContent = timeTxt;
-  document.getElementById("socNote").textContent = `${chargerKw}kW · ${effRate.toFixed(0)}원/kWh 기준`;
+  document.getElementById("socNote").textContent = `${opLabel} · ${chargerKw}kW · ${effRate.toFixed(1).replace(/\.0$/,"")}원/kWh`;
 }
 
 function getEffectiveRate() {
@@ -1589,6 +1627,7 @@ document.getElementById("logAmount").addEventListener("input", () => {
 ["socStart", "socTarget"].forEach(id => {
   document.getElementById(id).addEventListener("input", calcSoc);
 });
+document.getElementById("socOperator").addEventListener("change", calcSoc);
 document.querySelectorAll("button[data-kw]").forEach(btn => {
   btn.addEventListener("click", () => {
     chargerKw = parseFloat(btn.dataset.kw) || 7;
