@@ -760,7 +760,12 @@ details.fold[open] summary::after { content: "접기 ▴"; }
         <option value="tesla">테슬라 슈퍼차저 (변동 참고)</option>
         <option value="gs">GS차지비</option>
         <option value="custom">내 설정 단가 직접 사용</option>
+        <option value="direct">단가 직접 입력 (원/kWh)</option>
       </select>
+    </div>
+    <div class="field" id="socDirectWrap" style="display:none; margin-top:8px">
+      <label for="socDirectRate">직접 입력 단가 (원/kWh)</label>
+      <input id="socDirectRate" type="number" inputmode="decimal" min="0" step="0.1" value="300" placeholder="예: 300">
     </div>
     <div class="seg" style="grid-template-columns: repeat(4, 1fr); margin-top:10px" role="group" aria-label="충전기 출력 선택">
       <button type="button" data-kw="7" class="active">7kW</button>
@@ -883,39 +888,10 @@ details.fold[open] summary::after { content: "접기 ▴"; }
       </div>
     </section>
 
-    <section class="card">
-      <h2>충전 단가 · 손실 · 비교 설정</h2>
-      <div class="form-grid">
-        <div class="field">
-          <label for="slowRate">완속 단가 (원/kWh)</label>
-          <input id="slowRate" type="number" inputmode="decimal" step="1">
-        </div>
-        <div class="field">
-          <label for="fastRate">급속 단가 (원/kWh)</label>
-          <input id="fastRate" type="number" inputmode="decimal" step="1">
-        </div>
-        <div class="field">
-          <label for="cardDiscount">EV 카드 할인율 (%)</label>
-          <input id="cardDiscount" type="number" inputmode="decimal" min="0" max="80" step="1">
-        </div>
-        <div class="field">
-          <label for="lossRate">충전 손실률 (%)</label>
-          <input id="lossRate" type="number" inputmode="decimal" min="0" max="25" step="1">
-        </div>
-      </div>
-
-      <div class="slider-block">
-        <div class="slider-row">
-          <span>완속 / 급속 충전 비율</span>
-          <span id="slowRatioLabel">완속 80% · 급속 20%</span>
-        </div>
-        <input id="slowRatioSlider" type="range" min="0" max="100" step="5" value="80">
-      </div>
-      <div class="pill-summary" id="rateSummary"></div>
-
-      <details class="fold">
+    <section class="card" style="padding-top:12px; padding-bottom:12px">
+      <details class="fold" style="margin-top:0; border-top:none; padding-top:0">
         <summary>상세 제원 · 비교 연비 설정</summary>
-        <div class="form-grid" style="margin-top:8px">
+        <div class="form-grid" style="margin-top:10px">
           <div class="field">
             <label for="odo">누적 주행거리 (km)</label>
             <input id="odo" type="number" inputmode="numeric" step="100">
@@ -941,6 +917,39 @@ details.fold[open] summary::after { content: "접기 ▴"; }
             <input id="gasEff" type="number" inputmode="decimal" step="0.5">
           </div>
         </div>
+      </details>
+    </section>
+
+    <section class="card" style="padding-top:12px; padding-bottom:12px">
+      <details class="fold" style="margin-top:0; border-top:none; padding-top:0">
+        <summary>충전 단가 · 손실 · 비교 설정</summary>
+        <div class="form-grid" style="margin-top:10px">
+          <div class="field">
+            <label for="slowRate">완속 단가 (원/kWh)</label>
+            <input id="slowRate" type="number" inputmode="decimal" step="1">
+          </div>
+          <div class="field">
+            <label for="fastRate">급속 단가 (원/kWh)</label>
+            <input id="fastRate" type="number" inputmode="decimal" step="1">
+          </div>
+          <div class="field">
+            <label for="cardDiscount">EV 카드 할인율 (%)</label>
+            <input id="cardDiscount" type="number" inputmode="decimal" min="0" max="80" step="1">
+          </div>
+          <div class="field">
+            <label for="lossRate">충전 손실률 (%)</label>
+            <input id="lossRate" type="number" inputmode="decimal" min="0" max="25" step="1">
+          </div>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-row">
+            <span>완속 / 급속 충전 비율</span>
+            <span id="slowRatioLabel">완속 80% · 급속 20%</span>
+          </div>
+          <input id="slowRatioSlider" type="range" min="0" max="100" step="5" value="80">
+        </div>
+        <div class="pill-summary" id="rateSummary"></div>
       </details>
     </section>
   </div>
@@ -1238,15 +1247,19 @@ function calcSoc() {
 
   const opSel = document.getElementById("socOperator");
   const opKey = opSel ? opSel.value : "env";
+  const directWrap = document.getElementById("socDirectWrap");
+  if (directWrap) directWrap.style.display = opKey === "direct" ? "flex" : "none";
   const opData = OPERATOR_RATES[opKey];
-  const rawRate = opData ? opData[chargerKw] : (chargerKw <= 11 ? slowRate : fastRate);
+  const rawRate = opKey === "direct"
+    ? Math.max(0, num("socDirectRate"))
+    : (opData ? opData[chargerKw] : (chargerKw <= 11 ? slowRate : fastRate));
   const effRate = rawRate * (1 - cardDiscount / 100);
-  const opLabel = opData ? opData.label : "설정 단가";
+  const opLabel = opKey === "direct" ? "직접 입력" : (opData ? opData.label : "설정 단가");
 
   if (!car || bat <= 0) {
-    document.getElementById("socCost").textContent = "—";
+    document.getElementById("socCost").textContent = "0원";
     document.getElementById("socKwh").textContent = "차종 미선택";
-    document.getElementById("socTime").textContent = "—";
+    document.getElementById("socTime").textContent = "0분";
     document.getElementById("socNote").textContent = `${opLabel} · ${chargerKw}kW · ${effRate.toFixed(1).replace(/\.0$/,"")}원/kWh`;
     return;
   }
@@ -1276,21 +1289,21 @@ function getEffectiveRate() {
 function calc() {
   const car = getCarById(document.getElementById("carSelect").value);
   if (!car) {
-    document.getElementById("qsEff").textContent = "—";
-    document.getElementById("qsRange").textContent = "—";
-    document.getElementById("qsFull").textContent = "—";
+    document.getElementById("qsEff").textContent = "0";
+    document.getElementById("qsRange").textContent = "0km";
+    document.getElementById("qsFull").textContent = "0원";
     document.getElementById("totalCost").textContent = "0";
     document.getElementById("heroMeta").textContent = "내 차 · 설정 탭에서 브랜드와 차종을 선택해 주세요.";
-    document.getElementById("effApplied").textContent = "—";
+    document.getElementById("effApplied").textContent = "0";
     document.getElementById("effReal").textContent = "차종 미선택";
-    document.getElementById("rangeApplied").textContent = "—";
+    document.getElementById("rangeApplied").textContent = "0km";
     document.getElementById("rangeCert").textContent = "차종 미선택";
-    document.getElementById("costPerKm").textContent = "—";
-    document.getElementById("fullCost").textContent = "—";
+    document.getElementById("costPerKm").textContent = "0원";
+    document.getElementById("fullCost").textContent = "0원";
     document.getElementById("fullKwh").textContent = "차종 미선택";
-    document.getElementById("socCost").textContent = "—";
+    document.getElementById("socCost").textContent = "0원";
     document.getElementById("socKwh").textContent = "차종 미선택";
-    document.getElementById("socTime").textContent = "—";
+    document.getElementById("socTime").textContent = "0분";
     document.getElementById("barEv").style.width = "0%";
     document.getElementById("barHev").style.width = "0%";
     document.getElementById("barGas").style.width = "0%";
@@ -1624,7 +1637,7 @@ document.getElementById("logAmount").addEventListener("input", () => {
   document.getElementById("logKwh").value = amt > 0 && r > 0 ? (amt / r).toFixed(2) : "";
   syncingLog = false;
 });
-["socStart", "socTarget"].forEach(id => {
+["socStart", "socTarget", "socDirectRate"].forEach(id => {
   document.getElementById(id).addEventListener("input", calcSoc);
 });
 document.getElementById("socOperator").addEventListener("change", calcSoc);
