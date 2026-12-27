@@ -1,0 +1,1730 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전기차 충전요금 · 전비</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F1F3F5;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --good: #0F9D58;
+  --cold: #2563EB;
+  --warn: #D97706;
+  --hev: #64748B;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .08);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --good: #34D399;
+    --cold: #60A5FA;
+    --warn: #FBBF24;
+    --hev: #94A3B8;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #101114;
+  --card: #1B1D22;
+  --fill: rgb(255 255 255 / .08);
+  --text: #F4F5F7;
+  --quiet: #B6BAC4;
+  --faint: #7E8490;
+  --key: #F4F5F7;
+  --on-key: #111214;
+  --good: #34D399;
+  --cold: #60A5FA;
+  --warn: #FBBF24;
+  --hev: #94A3B8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px 2px;
+}
+.head-left { display: flex; flex-direction: column; gap: 2px; }
+.gear-btn {
+  appearance: none;
+  border: none;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 120ms ease-out;
+}
+.gear-btn:active { transform: scale(.96); }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / .45);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+.modal-backdrop.open { display: flex; }
+@media (min-width: 600px) { .modal-backdrop { align-items: center; } }
+.modal-sheet {
+  width: 100%;
+  max-width: 440px;
+  background: var(--card);
+  border-radius: 24px;
+  padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 8px 28px rgb(0 0 0 / .22);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-head h2 { margin: 0; font-size: 18px; }
+.close-btn {
+  appearance: none;
+  border: none;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.set-group { display: flex; flex-direction: column; gap: 8px; }
+.set-label { font-size: 13px; font-weight: 600; color: var(--quiet); }
+.danger-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: rgb(220 38 38 / .12);
+  color: #DC2626;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .danger-btn { color: #F87171; background: rgb(248 113 113 / .14); }
+.ghost-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.confirm-box {
+  display: none;
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 12px;
+  gap: 8px;
+  flex-direction: column;
+}
+.confirm-box.open { display: flex; }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sub {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 18px;
+  min-width: 0;
+}
+select {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: 14px;
+  background: var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236B7078' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 0 40px 0 14px;
+  outline: none;
+}
+select:focus { box-shadow: 0 0 0 2px var(--key); }
+.car-spec-line {
+  font-size: 13px;
+  color: var(--quiet);
+  margin: 8px 2px 0;
+}
+.hero-label {
+  font-size: 13px;
+  color: var(--quiet);
+  margin: 0 0 6px;
+}
+.hero-value {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0;
+}
+.hero-unit {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--quiet);
+  margin-left: 4px;
+}
+.hero-meta {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--quiet);
+  line-height: 1.5;
+}
+.good { color: var(--good); font-weight: 600; }
+.cold { color: var(--cold); font-weight: 600; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.stat {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.stat-k { font-size: 12px; color: var(--quiet); margin: 0 0 4px; }
+.stat-v { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.stat-s { font-size: 12px; color: var(--quiet); margin: 3px 0 0; }
+.bar-wrap {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bar-item { display: flex; flex-direction: column; gap: 4px; }
+.bar-row { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
+.bar-track { height: 10px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--key); transition: width 180ms ease-out; }
+.bar-fill.ev { background: var(--good); }
+.bar-fill.hev { background: var(--hev); }
+h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.purchase-box {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+}
+.purchase-info {
+  background: var(--fill);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--quiet);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.35;
+}
+.purchase-info strong { color: var(--cold); font-size: 13px; }
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+.seg button {
+  appearance: none;
+  border: none;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 6px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background 120ms ease-out;
+}
+.seg button.active { background: var(--key); color: var(--on-key); }
+.seg button:active { transform: scale(.97); }
+.slider-block { margin-top: 14px; }
+.slider-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 2px; }
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--cold);
+  height: 28px;
+  margin: 0;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field.full { grid-column: 1 / -1; }
+label { font-size: 12px; color: var(--quiet); }
+input[type="number"], input[type="date"], input[type="month"], input[type="text"] {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 12px;
+  outline: none;
+}
+input:focus { box-shadow: 0 0 0 2px var(--key); }
+.pill-summary {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--quiet);
+  margin-top: 12px;
+  line-height: 1.45;
+}
+.pill-summary strong { color: var(--text); }
+.btn {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: 14px;
+  background: var(--key);
+  color: var(--on-key);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: transform 120ms ease-out;
+}
+.btn:active { transform: scale(.97); }
+.list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.row-main { min-width: 0; flex: 1; }
+.row-title { font-size: 14px; font-weight: 600; margin: 0; }
+.row-sub { font-size: 12px; color: var(--quiet); margin: 2px 0 0; }
+.row-right { text-align: right; white-space: nowrap; }
+.row-cost { font-size: 15px; font-weight: 700; margin: 0; }
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.edit-btn, .del {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 40px;
+  min-height: 44px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.edit-btn { color: var(--key); }
+.del { color: var(--quiet); }
+.note {
+  font-size: 12px;
+  color: var(--quiet);
+  margin: 10px 0 0;
+  line-height: 1.45;
+}
+.empty {
+  font-size: 13px;
+  color: var(--quiet);
+  margin: 12px 0 2px;
+  text-align: center;
+}
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #EDF9F0;
+  color: #164B28;
+  transition: opacity 320ms ease, visibility 320ms ease;
+  cursor: pointer;
+}
+.splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-mark {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16);
+  animation: splashPop 480ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.splash-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.splash-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+.splash-sub { font-size: 13px; color: #2F6F44; margin: -6px 0 0; }
+@keyframes splashPop {
+  from { transform: scale(.86); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .splash { background: #0E1712; color: #DCFCE7; }
+  :root:not([data-theme="light"]) .splash-sub { color: #86EFAC; }
+}
+:root[data-theme="dark"] .splash { background: #0E1712; color: #DCFCE7; }
+:root[data-theme="dark"] .splash-sub { color: #86EFAC; }
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--ground);
+  padding: 6px 0 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tabs button {
+  appearance: none;
+  border: none;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 6px 8px;
+  background: var(--card);
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+}
+.tabs button.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.tabs button:active { transform: scale(.97); }
+.tab-panel { display: none; flex-direction: column; gap: 14px; }
+.tab-panel.active { display: flex; }
+.quick-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #EDF9F0;
+  border: 1px solid #C6EBD0;
+  border-radius: 18px;
+  padding: 14px 6px;
+  margin-top: 2px;
+}
+.quick-item {
+  text-align: center;
+  padding: 0 8px;
+  position: relative;
+}
+.quick-item + .quick-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18%;
+  bottom: 18%;
+  width: 1px;
+  background: #CBE8D2;
+}
+.quick-k { font-size: 11px; font-weight: 600; color: #2F6F44; margin: 0; }
+.quick-v { font-size: 16px; font-weight: 800; color: #164B28; margin: 5px 0 0; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .quick-strip { background: rgba(74, 222, 128, 0.13); border-color: rgba(134, 239, 172, 0.28); }
+  :root:not([data-theme="light"]) .quick-item + .quick-item::before { background: rgba(134, 239, 172, 0.22); }
+  :root:not([data-theme="light"]) .quick-k { color: #86EFAC; }
+  :root:not([data-theme="light"]) .quick-v { color: #DCFCE7; }
+}
+:root[data-theme="dark"] .quick-strip { background: rgba(74, 222, 128, 0.13); border-color: rgba(134, 239, 172, 0.28); }
+:root[data-theme="dark"] .quick-item + .quick-item::before { background: rgba(134, 239, 172, 0.22); }
+:root[data-theme="dark"] .quick-k { color: #86EFAC; }
+:root[data-theme="dark"] .quick-v { color: #DCFCE7; }
+.quick-note {
+  font-size: 11px;
+  color: var(--quiet);
+  margin: -8px 4px 0;
+  line-height: 1.4;
+}
+details.fold {
+  margin-top: 12px;
+  border-top: 1px solid var(--field);
+  padding-top: 10px;
+}
+details.fold summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--quiet);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 36px;
+}
+details.fold summary::-webkit-details-marker { display: none; }
+details.fold summary::after { content: "펼치기 ▾"; font-size: 12px; font-weight: 500; }
+details.fold[open] summary::after { content: "접기 ▴"; }
+.row-main { cursor: pointer; }
+.btn-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+.btn-row .btn { margin-top: 0; }
+.btn-ghost {
+  appearance: none;
+  border: none;
+  background: var(--field);
+  color: var(--ink);
+  border-radius: 14px;
+  min-height: 48px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (min-width: 680px) {
+  .wrap { padding: 26px 22px 40px; gap: 16px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+}
+</style>
+</head>
+<body>
+<div class="splash" id="splash" role="status" aria-label="앱 시작 화면">
+  <div class="splash-mark" aria-hidden="true">
+    <img src="splash-logo.png" alt="전기차 충전 커넥터 로고">
+  </div>
+  <p class="splash-title">전기차 충전요금 · 전비</p>
+  <p class="splash-sub">내 차에 맞춘 전비 · 요금 관리</p>
+</div>
+<div class="wrap">
+  <header>
+    <div class="head-left">
+      <h1>전기차 충전요금 · 전비</h1>
+      <span class="sub">14개 브랜드 78종 · 실청구 기준</span>
+    </div>
+    <button type="button" class="gear-btn" id="openSettings" aria-label="설정 열기">⚙ 설정</button>
+  </header>
+
+  <div class="modal-backdrop" id="editLogModal" role="dialog" aria-modal="true" aria-label="충전 기록 수정">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>충전 기록 수정</h2>
+        <button type="button" class="icon-btn" id="closeEditModal" aria-label="닫기" style="width:36px;height:36px">✕</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="editDate">날짜</label>
+          <input id="editDate" type="date">
+        </div>
+        <div class="field">
+          <label for="editRate">실단가 (원/kWh)</label>
+          <input id="editRate" type="number" inputmode="decimal" step="1">
+        </div>
+        <div class="field">
+          <label for="editKwh">결제 충전량 (kWh)</label>
+          <input id="editKwh" type="number" inputmode="decimal" step="0.1">
+        </div>
+        <div class="field">
+          <label for="editAmount">결제 금액 (원, 자동 역산)</label>
+          <input id="editAmount" type="number" inputmode="numeric" step="10">
+        </div>
+        <div class="field">
+          <label for="editKm">주행거리 (km, 선택)</label>
+          <input id="editKm" type="number" inputmode="decimal" step="1">
+        </div>
+        <div class="field">
+          <label for="editNote">메모 (선택)</label>
+          <input id="editNote" type="text">
+        </div>
+      </div>
+      <div class="btn-row" style="grid-template-columns: 1fr 1fr; margin-top:14px">
+        <button type="button" class="btn-ghost" id="cancelEditModal">취소</button>
+        <button type="button" class="btn" id="saveEditModal">수정 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-label="설정">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>설정</h2>
+        <button type="button" class="close-btn" id="closeSettings">닫기</button>
+      </div>
+
+      <div class="set-group">
+        <span class="set-label">화면 테마</span>
+        <div class="seg" style="margin-top:0" role="group" aria-label="화면 테마 선택">
+          <button type="button" data-theme="system" class="active">시스템</button>
+          <button type="button" data-theme="light">라이트</button>
+          <button type="button" data-theme="dark">다크</button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <span class="set-label">데이터 관리</span>
+        <a class="ghost-btn" id="exportCsv" download="ev-charge-logs.csv" href="#">충전 기록 파일로 저장 (CSV)</a>
+        <p class="note" style="margin:-2px 2px 4px">CSV는 <strong>엑셀·구글 스프레드시트에서 바로 열리는 표 파일</strong>입니다. 기록을 따로 보관하거나 정리할 때 사용해 주세요.</p>
+        <button type="button" class="danger-btn" id="askReset">기록·설정 초기화</button>
+        <div class="confirm-box" id="resetConfirm">
+          <span class="note" style="margin:0">저장된 충전 기록과 설정을 모두 삭제할까요? 삭제 후에는 되돌릴 수 없습니다.</span>
+          <div class="confirm-actions">
+            <button type="button" class="close-btn" id="cancelReset">취소</button>
+            <button type="button" class="danger-btn" id="doReset" style="min-height:36px">초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="note" style="margin:0">차종 데이터: 한국에너지공단·제조사 공식 인증 기준 (14개 브랜드 78개 트림)<br>겨울 보정: 환경부 -7℃ 저온 인증 평균 (도심 -27% · 고속 -3.3%)</p>
+      <div class="set-group" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--field)">
+        <button type="button" class="ghost-btn" id="exitApp" style="width:100%; justify-content:center; font-weight:700">종료하기</button>
+        <p class="note" id="exitHint" style="display:none; text-align:center; margin:6px 0 0">앱 화면 상단의 닫기 또는 뒤로 가기 버튼을 눌러 종료하실 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="화면 메뉴">
+    <button type="button" role="tab" data-tab="car" class="active" aria-selected="true">내 차 · 설정</button>
+    <button type="button" role="tab" data-tab="log" aria-selected="false">충전 기록</button>
+    <button type="button" role="tab" data-tab="calc" aria-selected="false">요금 · 계산</button>
+  </nav>
+
+  <div class="tab-panel active" id="panel-log" role="tabpanel">
+  <section class="card">
+    <h2>충전 기록장</h2>
+    <p class="stat-s" id="logTopSummary" style="margin:-4px 0 10px">기록 없음</p>
+    <div class="seg" style="grid-template-columns: repeat(2, 1fr); margin:0 0 10px" role="group" aria-label="충전 방식 선택">
+      <button type="button" data-logtype="slow" class="active">완속 기준</button>
+      <button type="button" data-logtype="fast">급속 기준</button>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="logDate">날짜</label>
+        <input id="logDate" type="date">
+      </div>
+      <div class="field">
+        <label for="logRate">실단가 (원/kWh)</label>
+        <input id="logRate" type="number" inputmode="decimal" step="1" placeholder="295">
+      </div>
+      <div class="field">
+        <label for="logKwh">결제 충전량 (kWh)</label>
+        <input id="logKwh" type="number" inputmode="decimal" step="0.1" placeholder="예: 55.2">
+      </div>
+      <div class="field">
+        <label for="logAmount">결제 금액 (원, 자동 역산)</label>
+        <input id="logAmount" type="number" inputmode="numeric" step="10" placeholder="금액만 입력 가능">
+      </div>
+      <div class="field">
+        <label for="logKm">주행거리 (km, 선택)</label>
+        <input id="logKm" type="number" inputmode="decimal" step="1" placeholder="예: 290">
+      </div>
+      <div class="field">
+        <label for="logNote">메모 (선택)</label>
+        <input id="logNote" type="text" placeholder="예: 완속 / 급속">
+      </div>
+    </div>
+    <button class="btn" id="addLog">기록 저장</button>
+    <div id="monthlyChartWrap" style="display:none; margin-top:16px">
+      <p class="stat-k" style="margin:0 0 8px; font-weight:600">월별 충전비 현황</p>
+      <div class="bar-wrap" id="monthlyChart" style="margin-top:0"></div>
+    </div>
+    <div id="logFilterRow" class="form-grid" style="display:none; margin-top:14px; align-items:end">
+      <div class="field">
+        <label for="logMonthFilter">월별 보기</label>
+        <select id="logMonthFilter" style="min-height:44px">
+          <option value="all">전체 기간</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>정렬 기준</label>
+        <div class="seg" style="grid-template-columns: repeat(2, 1fr); margin-top:0" role="group" aria-label="기록 정렬">
+          <button type="button" data-sort="date" class="active">날짜순</button>
+          <button type="button" data-sort="cost">금액순</button>
+        </div>
+      </div>
+    </div>
+    <div class="list" id="logList"></div>
+    <p class="empty" id="emptyMsg">충전할 때마다 결제 kWh와 주행거리를 입력하면 실제 평균 전비가 자동으로 계산됩니다.</p>
+  </section>
+  </div>
+
+  <div class="tab-panel" id="panel-calc" role="tabpanel">
+  <section class="card">
+    <h2>배터리 잔량(%) 충전 계산기</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="socStart">현재 잔량 (%)</label>
+        <input id="socStart" type="number" inputmode="numeric" min="0" max="99" step="1" value="20">
+      </div>
+      <div class="field">
+        <label for="socTarget">목표 잔량 (%)</label>
+        <input id="socTarget" type="number" inputmode="numeric" min="1" max="100" step="1" value="80">
+      </div>
+    </div>
+    <div class="seg" style="grid-template-columns: repeat(4, 1fr); margin-top:10px" role="group" aria-label="충전기 출력 선택">
+      <button type="button" data-kw="7" class="active">7kW</button>
+      <button type="button" data-kw="50">50kW</button>
+      <button type="button" data-kw="100">100kW</button>
+      <button type="button" data-kw="200">200kW</button>
+    </div>
+    <div class="grid-2" style="margin-top:12px">
+      <div class="stat">
+        <p class="stat-k">예상 결제 요금</p>
+        <p class="stat-v" id="socCost">0원</p>
+        <p class="stat-s" id="socKwh">결제 0.0 kWh</p>
+      </div>
+      <div class="stat">
+        <p class="stat-k">예상 소요 시간</p>
+        <p class="stat-v" id="socTime">—</p>
+        <p class="stat-s" id="socNote">단순 출력 기준</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="hero-label" id="heroLabel">실결제 누적 충전비</p>
+    <p class="hero-value"><span id="totalCost">0</span><span class="hero-unit">원</span></p>
+    <p class="hero-meta" id="heroMeta"></p>
+
+    <div class="grid-2">
+      <div class="stat">
+        <p class="stat-k">계기판 / 실결제 전비</p>
+        <p class="stat-v" id="effApplied">0 km/kWh</p>
+        <p class="stat-s" id="effReal">손실 반영 0 km/kWh</p>
+      </div>
+      <div class="stat">
+        <p class="stat-k">완충 주행거리</p>
+        <p class="stat-v" id="rangeApplied">0 km</p>
+        <p class="stat-s" id="rangeCert">공인 상온 460 km</p>
+      </div>
+      <div class="stat">
+        <p class="stat-k">km당 실결제 요금</p>
+        <p class="stat-v" id="costPerKm">0원 / km</p>
+        <p class="stat-s" id="effUnitRate">실효 단가 295원/kWh</p>
+      </div>
+      <div class="stat">
+        <p class="stat-k">완충 1회 실결제</p>
+        <p class="stat-v" id="fullCost">0원</p>
+        <p class="stat-s" id="fullKwh">충전량 88.5 kWh (손실 포함)</p>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-item">
+        <div class="bar-row"><span id="barEvLabel">전기차 충전비</span><span class="good" id="barEvText">0원</span></div>
+        <div class="bar-track"><div class="bar-fill ev" id="barEv" style="width:40%"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-row"><span id="barHevLabel">하이브리드 (17km/L)</span><span id="barHevText">0원</span></div>
+        <div class="bar-track"><div class="bar-fill hev" id="barHev" style="width:70%"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-row"><span id="barGasLabel">휘발유차 (12km/L)</span><span id="barGasText">0원</span></div>
+        <div class="bar-track"><div class="bar-fill" id="barGas" style="width:100%"></div></div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div class="tab-panel" id="panel-car" role="tabpanel">
+  <div class="quick-strip" aria-label="내 차 핵심 요약">
+    <div class="quick-item">
+      <p class="quick-k">실결제 전비</p>
+      <p class="quick-v" id="qsEff">0</p>
+    </div>
+    <div class="quick-item">
+      <p class="quick-k">완충 거리</p>
+      <p class="quick-v" id="qsRange">0km</p>
+    </div>
+    <div class="quick-item">
+      <p class="quick-k">완충 1회</p>
+      <p class="quick-v" id="qsFull">0원</p>
+    </div>
+  </div>
+  <p class="quick-note">* 공인 전비·주행거리 기준에 구매월(겨울 보정)·도심/고속 비율·충전 손실률을 반영한 추정치입니다.</p>
+  <div class="two-col">
+    <section class="card">
+      <h2>차종 · 구매월 · 주행 환경</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="brandSelect">브랜드 (제조사)</label>
+          <select id="brandSelect"></select>
+        </div>
+        <div class="field">
+          <label for="carSelect">차종</label>
+          <select id="carSelect"></select>
+        </div>
+      </div>
+      <p class="car-spec-line" id="carSpecLine"></p>
+
+      <div class="purchase-box">
+        <div class="field">
+          <label for="purchaseMonth">차량 구매 연월</label>
+          <input id="purchaseMonth" type="month">
+        </div>
+        <div class="purchase-info" id="purchaseInfo"></div>
+      </div>
+
+      <div class="seg" role="group" aria-label="전비 보정 모드">
+        <button type="button" data-mode="auto" class="active">구매월 자동</button>
+        <button type="button" data-mode="normal">연평균 기준</button>
+        <button type="button" data-mode="winter">겨울 기준</button>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-row">
+          <span>도심 / 고속 주행 비율</span>
+          <span class="cold" id="cityLabel">도심 55% · 고속 45%</span>
+        </div>
+        <input id="citySlider" type="range" min="0" max="100" step="5" value="55">
+        <p class="note" id="winterFormulaNote">환경부 -7℃ 인증 평균(도심 -27% · 고속 -3.3%) 가중 → 겨울 하락률 <strong>-16.3%</strong></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>충전 단가 · 손실 · 비교 설정</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="slowRate">완속 단가 (원/kWh)</label>
+          <input id="slowRate" type="number" inputmode="decimal" step="1">
+        </div>
+        <div class="field">
+          <label for="fastRate">급속 단가 (원/kWh)</label>
+          <input id="fastRate" type="number" inputmode="decimal" step="1">
+        </div>
+        <div class="field">
+          <label for="cardDiscount">EV 카드 할인율 (%)</label>
+          <input id="cardDiscount" type="number" inputmode="decimal" min="0" max="80" step="1">
+        </div>
+        <div class="field">
+          <label for="lossRate">충전 손실률 (%)</label>
+          <input id="lossRate" type="number" inputmode="decimal" min="0" max="25" step="1">
+        </div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-row">
+          <span>완속 / 급속 충전 비율</span>
+          <span id="slowRatioLabel">완속 80% · 급속 20%</span>
+        </div>
+        <input id="slowRatioSlider" type="range" min="0" max="100" step="5" value="80">
+      </div>
+      <div class="pill-summary" id="rateSummary"></div>
+
+      <details class="fold">
+        <summary>상세 제원 · 비교 연비 설정</summary>
+        <div class="form-grid" style="margin-top:8px">
+          <div class="field">
+            <label for="odo">누적 주행거리 (km)</label>
+            <input id="odo" type="number" inputmode="numeric" step="100">
+          </div>
+          <div class="field">
+            <label for="battery">배터리 용량 (kWh)</label>
+            <input id="battery" type="number" inputmode="decimal" step="0.1">
+          </div>
+          <div class="field">
+            <label for="certEff">공인 전비 (km/kWh)</label>
+            <input id="certEff" type="number" inputmode="decimal" step="0.1">
+          </div>
+          <div class="field">
+            <label for="gasPrice">유가 (원/L)</label>
+            <input id="gasPrice" type="number" inputmode="numeric" step="10">
+          </div>
+          <div class="field">
+            <label for="hevEff">하이브리드 연비 (km/L)</label>
+            <input id="hevEff" type="number" inputmode="decimal" step="0.5">
+          </div>
+          <div class="field">
+            <label for="gasEff">휘발유 연비 (km/L)</label>
+            <input id="gasEff" type="number" inputmode="decimal" step="0.5">
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+  </div>
+</div>
+
+<script>
+const CARS = [
+  // 국산 · 기아 (12)
+  { id: "ev5-lr-2wd", brand: "기아", name: "EV5 롱레인지 2WD (18·19\")", bat: 81.4, eff: 5.0, range: 460 },
+  { id: "ev5-lr-4wd-18", brand: "기아", name: "EV5 롱레인지 4WD (18\")", bat: 81.4, eff: 4.7, range: 420 },
+  { id: "ev5-lr-4wd", brand: "기아", name: "EV5 롱레인지 4WD (19\")", bat: 81.4, eff: 4.5, range: 406 },
+  { id: "ev5-std-2wd", brand: "기아", name: "EV5 스탠다드 2WD (18\")", bat: 60.3, eff: 5.1, range: 351 },
+  { id: "ev5-std-2wd-19", brand: "기아", name: "EV5 스탠다드 2WD (19\")", bat: 60.3, eff: 5.0, range: 342 },
+  { id: "ev3-lr-2wd", brand: "기아", name: "EV3 롱레인지 2WD (17\")", bat: 81.4, eff: 5.4, range: 501 },
+  { id: "ev3-lr-2wd-19", brand: "기아", name: "EV3 롱레인지 2WD (19\")", bat: 81.4, eff: 5.1, range: 478 },
+  { id: "ev3-std-2wd", brand: "기아", name: "EV3 스탠다드 2WD (17\")", bat: 58.3, eff: 5.2, range: 350 },
+  { id: "ev3-gt", brand: "기아", name: "EV3 GT AWD (20\")", bat: 81.4, eff: 4.3, range: 410 },
+  { id: "ev4-std-2wd", brand: "기아", name: "EV4 스탠다드 2WD (17\")", bat: 58.3, eff: 5.8, range: 382 },
+  { id: "ev6-lr-2wd", brand: "기아", name: "EV6 롱레인지 2WD (19\")", bat: 84.0, eff: 5.3, range: 502 },
+  { id: "ev6-lr-2wd-20", brand: "기아", name: "EV6 롱레인지 2WD (20\")", bat: 84.0, eff: 4.9, range: 452 },
+  { id: "ev6-lr-4wd", brand: "기아", name: "EV6 롱레인지 4WD (19\")", bat: 84.0, eff: 5.0, range: 467 },
+  { id: "ev6-lr-4wd-20", brand: "기아", name: "EV6 롱레인지 4WD (20\")", bat: 84.0, eff: 4.5, range: 425 },
+  { id: "ev6-std-2wd", brand: "기아", name: "EV6 스탠다드 2WD (19\")", bat: 63.0, eff: 5.5, range: 395 },
+  { id: "ev9-lr-2wd", brand: "기아", name: "EV9 롱레인지 2WD (19\")", bat: 99.8, eff: 4.2, range: 501 },
+  { id: "ev9-lr-2wd-20", brand: "기아", name: "EV9 롱레인지 2WD (20\")", bat: 99.8, eff: 4.1, range: 480 },
+  { id: "ev9-lr-4wd", brand: "기아", name: "EV9 롱레인지 4WD (19\")", bat: 99.8, eff: 3.8, range: 445 },
+  { id: "ev9-std-2wd", brand: "기아", name: "EV9 스탠다드 2WD (19\")", bat: 76.1, eff: 4.2, range: 374 },
+  { id: "ray-ev", brand: "기아", name: "레이 EV (14\")", bat: 35.2, eff: 5.1, range: 205 },
+
+  // 국산 · 현대 (10)
+  { id: "ioniq5-lr-2wd", brand: "현대", name: "아이오닉 5 롱레인지 2WD (19\")", bat: 84.0, eff: 5.2, range: 485 },
+  { id: "ioniq5-lr-2wd-20", brand: "현대", name: "아이오닉 5 롱레인지 2WD (20\")", bat: 84.0, eff: 4.9, range: 453 },
+  { id: "ioniq5-std-2wd", brand: "현대", name: "아이오닉 5 스탠다드 2WD (19\")", bat: 63.0, eff: 5.1, range: 368 },
+  { id: "ioniq6-lr-2wd", brand: "현대", name: "아이오닉 6 롱레인지 2WD (18\")", bat: 84.0, eff: 6.0, range: 562 },
+  { id: "ioniq6-lr-awd", brand: "현대", name: "아이오닉 6 롱레인지 AWD (18\")", bat: 84.0, eff: 5.7, range: 533 },
+  { id: "ioniq6-lr-2wd-20", brand: "현대", name: "아이오닉 6 롱레인지 2WD (20\")", bat: 84.0, eff: 5.1, range: 482 },
+  { id: "ioniq6-std-2wd", brand: "현대", name: "아이오닉 6 스탠다드 2WD (18\")", bat: 63.0, eff: 6.3, range: 437 },
+  { id: "ioniq9-lr-2wd", brand: "현대", name: "아이오닉 9 롱레인지 2WD (19\")", bat: 110.3, eff: 4.3, range: 532 },
+  { id: "ioniq9-lr-awd", brand: "현대", name: "아이오닉 9 롱레인지 AWD (19\")", bat: 110.3, eff: 4.1, range: 503 },
+  { id: "kona-lr", brand: "현대", name: "코나 일렉트릭 항속형 (17\")", bat: 64.8, eff: 5.5, range: 417 },
+  { id: "kona-lr-19", brand: "현대", name: "코나 일렉트릭 항속형 (19\")", bat: 64.8, eff: 4.8, range: 368 },
+  { id: "kona-std", brand: "현대", name: "코나 일렉트릭 기본형 (17\")", bat: 48.6, eff: 5.5, range: 311 },
+  { id: "casper-lr", brand: "현대", name: "캐스퍼 일렉트릭 항속형 (15\")", bat: 49.0, eff: 5.6, range: 315 },
+  { id: "casper-lr-17", brand: "현대", name: "캐스퍼 일렉트릭 항속형 (17\")", bat: 49.0, eff: 5.2, range: 295 },
+  { id: "casper-std", brand: "현대", name: "캐스퍼 일렉트릭 기본형 (15\")", bat: 42.0, eff: 5.8, range: 278 },
+
+  // 국산 · 제네시스 (6)
+  { id: "gv60-2wd", brand: "제네시스", name: "GV60 스탠다드 2WD (19\")", bat: 84.0, eff: 5.1, range: 481 },
+  { id: "gv60-awd-19", brand: "제네시스", name: "GV60 스탠다드 AWD (19\")", bat: 84.0, eff: 4.6, range: 437 },
+  { id: "gv60-awd-20", brand: "제네시스", name: "GV60 스탠다드 AWD (20\")", bat: 84.0, eff: 4.4, range: 415 },
+  { id: "gv60-perf", brand: "제네시스", name: "GV60 퍼포먼스 AWD (21\")", bat: 84.0, eff: 4.0, range: 382 },
+  { id: "gv70-ev-19", brand: "제네시스", name: "GV70 전동화 (19\")", bat: 84.0, eff: 4.5, range: 423 },
+  { id: "gv70-ev-20", brand: "제네시스", name: "GV70 전동화 (20\")", bat: 84.0, eff: 4.2, range: 400 },
+  { id: "g80-ev", brand: "제네시스", name: "G80 전동화 (19\")", bat: 94.5, eff: 4.4, range: 475 },
+
+  // 국산 · KGM (3)
+  { id: "torres-evx-18", brand: "KGM", name: "토레스 EVX (18\")", bat: 73.4, eff: 5.0, range: 433 },
+  { id: "torres-evx-20", brand: "KGM", name: "토레스 EVX (20\")", bat: 73.4, eff: 4.8, range: 405 },
+  { id: "korando-ev", brand: "KGM", name: "코란도 EV", bat: 73.4, eff: 4.8, range: 401 },
+
+  // 수입 · 테슬라 (6)
+  { id: "modely-rwd", brand: "테슬라", name: "모델 Y 프리미엄 RWD", bat: 62.0, eff: 5.6, range: 400 },
+  { id: "modely-lr-awd", brand: "테슬라", name: "모델 Y 롱레인지 AWD", bat: 81.0, eff: 5.4, range: 505 },
+  { id: "modely-l", brand: "테슬라", name: "모델 Y L AWD (6인승)", bat: 88.2, eff: 5.6, range: 543 },
+  { id: "model3-rwd", brand: "테슬라", name: "모델 3 RWD (2026)", bat: 62.0, eff: 6.2, range: 430 },
+  { id: "model3-lr-rwd", brand: "테슬라", name: "모델 3 롱레인지 RWD", bat: 79.0, eff: 5.8, range: 538 },
+  { id: "model3-perf", brand: "테슬라", name: "모델 3 퍼포먼스 AWD", bat: 79.0, eff: 4.9, range: 458 },
+
+  // 수입 · BMW (6)
+  { id: "bmw-i4-ed40", brand: "BMW", name: "i4 eDrive40", bat: 83.9, eff: 4.7, range: 432 },
+  { id: "bmw-i4-m60", brand: "BMW", name: "i4 M60 xDrive", bat: 83.9, eff: 4.2, range: 391 },
+  { id: "bmw-i5-ed40", brand: "BMW", name: "i5 eDrive40", bat: 81.2, eff: 4.8, range: 453 },
+  { id: "bmw-ix1-ed20", brand: "BMW", name: "iX1 eDrive20", bat: 66.5, eff: 5.1, range: 369 },
+  { id: "bmw-ix3-50", brand: "BMW", name: "iX3 50 xDrive", bat: 108.7, eff: 4.8, range: 588 },
+  { id: "bmw-ix-60", brand: "BMW", name: "iX xDrive60", bat: 111.5, eff: 4.2, range: 538 },
+
+  // 수입 · 벤츠 (4)
+  { id: "mb-eqa250", brand: "벤츠", name: "EQA 250", bat: 70.5, eff: 5.0, range: 367 },
+  { id: "mb-eqb300", brand: "벤츠", name: "EQB 300 4MATIC", bat: 66.5, eff: 4.2, range: 319 },
+  { id: "mb-eqe350", brand: "벤츠", name: "EQE 350+", bat: 90.6, eff: 4.5, range: 490 },
+  { id: "mb-eqs400", brand: "벤츠", name: "EQS 400", bat: 107.8, eff: 4.6, range: 620 },
+
+  // 수입 · 아우디 / 폭스바겐 (3)
+  { id: "audi-q4", brand: "아우디", name: "Q4 e-tron 40", bat: 76.6, eff: 4.7, range: 411 },
+  { id: "vw-id4", brand: "폭스바겐", name: "ID.4 Pro", bat: 77.0, eff: 4.9, range: 424 },
+  { id: "vw-id5", brand: "폭스바겐", name: "ID.5 Pro", bat: 77.0, eff: 5.2, range: 451 },
+
+  // 수입 · 볼보 / 폴스타 (4)
+  { id: "ex30-lr", brand: "볼보", name: "EX30 P5 LR", bat: 66.0, eff: 4.9, range: 372 },
+  { id: "ex30-cc", brand: "볼보", name: "EX30 CC Twin AWD", bat: 66.0, eff: 4.4, range: 329 },
+  { id: "polestar4-rwd", brand: "폴스타", name: "폴스타 4 싱글모터 (RWD)", bat: 100.0, eff: 4.6, range: 511 },
+  { id: "polestar4-awd", brand: "폴스타", name: "폴스타 4 듀얼모터 (AWD)", bat: 100.0, eff: 4.3, range: 481 },
+
+  // 수입 · BYD (4)
+  { id: "byd-atto3", brand: "BYD", name: "아토 3 (ATTO 3)", bat: 60.48, eff: 4.7, range: 321 },
+  { id: "byd-seal-rwd", brand: "BYD", name: "씰 (SEAL) RWD", bat: 82.56, eff: 4.7, range: 449 },
+  { id: "byd-seal-awd", brand: "BYD", name: "씰 (SEAL) AWD", bat: 82.56, eff: 4.2, range: 404 },
+  { id: "byd-sealion7", brand: "BYD", name: "씨라이언 7 RWD", bat: 82.56, eff: 4.3, range: 398 },
+
+  // 수입 · 미니 / 포르쉐 (6)
+  { id: "mini-cooper-se", brand: "미니", name: "쿠퍼 일렉트릭 SE", bat: 54.2, eff: 5.3, range: 300 },
+  { id: "mini-aceman-e", brand: "미니", name: "에이스맨 E", bat: 54.2, eff: 5.4, range: 312 },
+  { id: "mini-countryman-e", brand: "미니", name: "컨트리맨 E", bat: 66.5, eff: 5.3, range: 381 },
+  { id: "porsche-taycan", brand: "포르쉐", name: "타이칸 (RWD)", bat: 89.0, eff: 4.5, range: 458 },
+  { id: "porsche-macan4", brand: "포르쉐", name: "마칸 4 일렉트릭", bat: 100.0, eff: 4.2, range: 454 },
+  { id: "porsche-cayenne-ev", brand: "포르쉐", name: "카이엔 일렉트릭", bat: 113.0, eff: 4.2, range: 512 }
+];
+
+const DEFAULTS = {
+  carId: "ev5-lr-2wd",
+  purchaseMonth: "2026-06",
+  mode: "auto",
+  cityRatio: 55,
+  slowRate: 295,
+  fastRate: 325.6,
+  slowRatio: 80,
+  cardDiscount: 0,
+  lossRate: 8,
+  odo: 11000,
+  gasPrice: 1650,
+  hevEff: 17,
+  gasEff: 12
+};
+const LOG_PREFIX = "log_";
+const WINTER_MONTHS = new Set([12, 1, 2]);
+const CITY_WINTER_DROP = 27.0;
+const HWY_WINTER_DROP = 3.3;
+
+let currentMode = DEFAULTS.mode;
+
+function fmt(n) { return Math.round(n).toLocaleString("ko-KR"); }
+function num(id) {
+  const v = parseFloat(document.getElementById(id).value);
+  return Number.isFinite(v) ? v : 0;
+}
+
+function getCurrentYM() {
+  const d = new Date();
+  return { y: d.getFullYear(), m: d.getMonth() + 1 };
+}
+
+function countMonthsBetween(ymStr) {
+  const now = getCurrentYM();
+  if (!ymStr || !/^\d{4}-\d{2}$/.test(ymStr)) {
+    return { total: 1, winter: WINTER_MONTHS.has(now.m) ? 1 : 0, future: false };
+  }
+  const [py, pm] = ymStr.split("-").map(Number);
+  if (py > now.y || (py === now.y && pm > now.m)) {
+    return { total: 1, winter: 0, future: true };
+  }
+  let total = 0, winter = 0;
+  let y = py, m = pm;
+  while (y < now.y || (y === now.y && m <= now.m)) {
+    total++;
+    if (WINTER_MONTHS.has(m)) winter++;
+    m++;
+    if (m > 12) { m = 1; y++; }
+    if (total > 240) break;
+  }
+  return { total: Math.max(1, total), winter, future: false };
+}
+
+const BRAND_ORDER = ["기아", "현대", "제네시스", "KGM", "테슬라", "BMW", "벤츠", "아우디", "폭스바겐", "볼보", "폴스타", "BYD", "미니", "포르쉐"];
+
+function buildSelect(selectedBrand, selectedCarId) {
+  const bSel = document.getElementById("brandSelect");
+  const cSel = document.getElementById("carSelect");
+  if (!bSel.options.length) {
+    BRAND_ORDER.forEach(b => {
+      const opt = document.createElement("option");
+      opt.value = b;
+      opt.textContent = b;
+      bSel.appendChild(opt);
+    });
+  }
+  bSel.value = BRAND_ORDER.includes(selectedBrand) ? selectedBrand : BRAND_ORDER[0];
+  cSel.innerHTML = "";
+  const filtered = CARS.filter(c => c.brand === bSel.value);
+  filtered.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = `${c.name} · ${c.eff}km/kWh`;
+    cSel.appendChild(opt);
+  });
+  if (selectedCarId && filtered.some(c => c.id === selectedCarId)) {
+    cSel.value = selectedCarId;
+  } else {
+    cSel.value = filtered[0].id;
+  }
+}
+
+function getCarById(id) { return CARS.find(c => c.id === id) || CARS[0]; }
+
+function applyCar(car, save) {
+  document.getElementById("battery").value = car.bat;
+  document.getElementById("certEff").value = car.eff;
+  document.getElementById("carSpecLine").textContent =
+    `배터리 ${car.bat} kWh · 공인 복합 전비 ${car.eff} km/kWh · 상온 주행거리 ${car.range} km`;
+  if (save) {
+    localStorage.setItem("cfg_carId", car.id);
+    localStorage.setItem("cfg_battery", String(car.bat));
+    localStorage.setItem("cfg_certEff", String(car.eff));
+  }
+}
+
+function syncModeButtons() {
+  document.querySelectorAll("button[data-mode]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mode === currentMode);
+  });
+}
+
+function loadState() {
+  const savedCarId = localStorage.getItem("cfg_carId") || DEFAULTS.carId;
+  const car = getCarById(savedCarId);
+  buildSelect(car.brand, car.id);
+  applyCar(car, false);
+
+  const savedBat = localStorage.getItem("cfg_battery");
+  const savedEff = localStorage.getItem("cfg_certEff");
+  if (savedBat !== null) document.getElementById("battery").value = savedBat;
+  if (savedEff !== null) document.getElementById("certEff").value = savedEff;
+
+  document.getElementById("purchaseMonth").value = localStorage.getItem("cfg_purchaseMonth") ?? DEFAULTS.purchaseMonth;
+  currentMode = localStorage.getItem("cfg_mode") || DEFAULTS.mode;
+  syncModeButtons();
+
+  document.getElementById("citySlider").value = localStorage.getItem("cfg_cityRatio") ?? DEFAULTS.cityRatio;
+  document.getElementById("slowRate").value = localStorage.getItem("cfg_slowRate") ?? (localStorage.getItem("cfg_rate") ?? DEFAULTS.slowRate);
+  document.getElementById("fastRate").value = localStorage.getItem("cfg_fastRate") ?? DEFAULTS.fastRate;
+  document.getElementById("slowRatioSlider").value = localStorage.getItem("cfg_slowRatio") ?? DEFAULTS.slowRatio;
+  document.getElementById("cardDiscount").value = localStorage.getItem("cfg_cardDiscount") ?? DEFAULTS.cardDiscount;
+  document.getElementById("lossRate").value = localStorage.getItem("cfg_lossRate") ?? DEFAULTS.lossRate;
+  document.getElementById("odo").value = localStorage.getItem("cfg_odo") ?? DEFAULTS.odo;
+  document.getElementById("gasPrice").value = localStorage.getItem("cfg_gasPrice") ?? DEFAULTS.gasPrice;
+  document.getElementById("hevEff").value = localStorage.getItem("cfg_hevEff") ?? DEFAULTS.hevEff;
+  document.getElementById("gasEff").value = localStorage.getItem("cfg_gasEff") ?? DEFAULTS.gasEff;
+
+  const d = new Date();
+  const tzOff = d.getTimezoneOffset() * 60000;
+  document.getElementById("logDate").value = new Date(d - tzOff).toISOString().slice(0, 10);
+}
+
+let chargerKw = 7;
+
+function calcSoc() {
+  const start = Math.min(99, Math.max(0, num("socStart")));
+  const target = Math.min(100, Math.max(start + 1, num("socTarget")));
+  const bat = Math.max(1, num("battery"));
+  const lossRate = Math.min(25, Math.max(0, num("lossRate")));
+  const lossFactor = 1 / (1 - lossRate / 100);
+  const slowRate = Math.max(0, num("slowRate"));
+  const fastRate = Math.max(0, num("fastRate"));
+  const cardDiscount = Math.min(80, Math.max(0, num("cardDiscount")));
+
+  const rawRate = chargerKw <= 11 ? slowRate : fastRate;
+  const effRate = rawRate * (1 - cardDiscount / 100);
+  const needNetKwh = bat * ((target - start) / 100);
+  const billedKwh = needNetKwh * lossFactor;
+  const estCost = billedKwh * effRate;
+  const hours = billedKwh / Math.max(1, chargerKw);
+  const h = Math.floor(hours);
+  const m = Math.round((hours - h) * 60);
+  const timeTxt = h > 0 ? `${h}시간 ${m}분` : `${m}분`;
+
+  document.getElementById("socCost").textContent = `${fmt(estCost)}원`;
+  document.getElementById("socKwh").textContent = `결제 ${billedKwh.toFixed(1)} kWh (손실 ${lossRate}%)`;
+  document.getElementById("socTime").textContent = timeTxt;
+  document.getElementById("socNote").textContent = `${chargerKw}kW · ${effRate.toFixed(0)}원/kWh 기준`;
+}
+
+function getEffectiveRate() {
+  const slowRate = Math.max(0, num("slowRate"));
+  const fastRate = Math.max(0, num("fastRate"));
+  const slowRatio = Math.min(100, Math.max(0, num("slowRatioSlider")));
+  const cardDiscount = Math.min(80, Math.max(0, num("cardDiscount")));
+  return ((slowRate * slowRatio + fastRate * (100 - slowRatio)) / 100) * (1 - cardDiscount / 100);
+}
+
+function calc() {
+  const car = getCarById(document.getElementById("carSelect").value);
+  const odo = Math.max(0, num("odo"));
+  const bat = Math.max(1, num("battery"));
+  const certEff = Math.max(0.5, num("certEff"));
+  const gasPrice = Math.max(0, num("gasPrice"));
+  const hevEff = Math.max(0.5, num("hevEff"));
+  const gasEff = Math.max(0.5, num("gasEff"));
+
+  // 1) 도심/고속 비율 기반 겨울 하락률
+  const cityRatio = Math.min(100, Math.max(0, num("citySlider")));
+  const hwyRatio = 100 - cityRatio;
+  const winterDrop = (cityRatio * CITY_WINTER_DROP + hwyRatio * HWY_WINTER_DROP) / 100;
+  document.getElementById("cityLabel").textContent = `도심 ${cityRatio}% · 고속 ${hwyRatio}%`;
+  document.getElementById("winterFormulaNote").innerHTML =
+    `환경부 -7℃ 인증 평균(도심 -27% · 고속 -3.3%) 가중 → 겨울 하락률 <strong>-${winterDrop.toFixed(1)}%</strong>`;
+
+  // 2) 구매월 자동 / 연평균 / 겨울 기준
+  const span = countMonthsBetween(document.getElementById("purchaseMonth").value);
+  const autoDrop = winterDrop * (span.winter / span.total);
+  const annualAvgDrop = winterDrop * (3 / 12);
+  let appliedDrop = 0;
+  let modeLabel = `연평균 -${annualAvgDrop.toFixed(1)}%`;
+  if (currentMode === "auto") {
+    appliedDrop = autoDrop;
+    modeLabel = span.winter === 0 ? "구매월 자동 · 겨울 없음" : `구매월 자동 · 평균 -${appliedDrop.toFixed(1)}%`;
+  } else if (currentMode === "normal") {
+    appliedDrop = annualAvgDrop;
+    modeLabel = `연평균 기준 -${annualAvgDrop.toFixed(1)}%`;
+  } else if (currentMode === "winter") {
+    appliedDrop = winterDrop;
+    modeLabel = `겨울 기준 -${winterDrop.toFixed(1)}%`;
+  }
+  document.getElementById("purchaseInfo").innerHTML = span.future
+    ? `<span>미래 날짜 선택됨</span><strong>보정 0%</strong>`
+    : `<span>총 ${span.total}개월 중 겨울 <b>${span.winter}개월</b></span><strong>누적 보정 -${autoDrop.toFixed(1)}%</strong>`;
+
+  // 3) 충전 단가 (완속/급속 비율 + 카드 할인)
+  const slowRate = Math.max(0, num("slowRate"));
+  const fastRate = Math.max(0, num("fastRate"));
+  const slowRatio = Math.min(100, Math.max(0, num("slowRatioSlider")));
+  const fastRatio = 100 - slowRatio;
+  const cardDiscount = Math.min(80, Math.max(0, num("cardDiscount")));
+  const avgRawRate = (slowRate * slowRatio + fastRate * fastRatio) / 100;
+  const effUnitRate = avgRawRate * (1 - cardDiscount / 100);
+  document.getElementById("slowRatioLabel").textContent = `완속 ${slowRatio}% · 급속 ${fastRatio}%`;
+  document.getElementById("rateSummary").innerHTML =
+    `평균 충전 단가 <strong>${avgRawRate.toFixed(1)}원</strong> → 카드 ${cardDiscount}% 할인 시 실효 단가 <strong>${effUnitRate.toFixed(1)}원/kWh</strong>`;
+  document.getElementById("logRate").placeholder = effUnitRate.toFixed(0);
+
+  // 4) 충전 손실률 반영
+  const lossRate = Math.min(25, Math.max(0, num("lossRate")));
+  const lossFactor = 1 / (1 - lossRate / 100);
+
+  const effApplied = certEff * (1 - appliedDrop / 100);
+  const effReal = effApplied / lossFactor;
+  const rangeApplied = car.range * (1 - appliedDrop / 100);
+
+  const fullKwhBilled = bat * lossFactor;
+  const fullCost = fullKwhBilled * effUnitRate;
+  const costPerKm = effUnitRate / effReal;
+  const totalEV = odo * costPerKm;
+
+  const totalHEV = (odo / hevEff) * gasPrice;
+  const totalGas = (odo / gasEff) * gasPrice;
+  const saveHev = totalHEV - totalEV;
+  const saveGas = totalGas - totalEV;
+
+  document.getElementById("heroLabel").textContent = `실결제 누적 충전비 (${modeLabel} · 손실 ${lossRate}%)`;
+  document.getElementById("totalCost").textContent = fmt(totalEV);
+  document.getElementById("heroMeta").innerHTML =
+    `${fmt(odo)}km 기준 · 하이브리드 대비 <span class="good">${saveHev >= 0 ? "약 " + Math.round(saveHev/10000) + "만원 절약" : "약 " + Math.round(-saveHev/10000) + "만원 추가"}</span>` +
+    ` · 휘발유 대비 <span class="good">${saveGas >= 0 ? "약 " + Math.round(saveGas/10000) + "만원 절약" : "약 " + Math.round(-saveGas/10000) + "만원 추가"}</span>`;
+
+  document.getElementById("effApplied").textContent = `${effApplied.toFixed(2)} km/kWh`;
+  document.getElementById("effReal").textContent = `손실 반영 ${effReal.toFixed(2)} km/kWh`;
+  document.getElementById("rangeApplied").textContent = `${fmt(rangeApplied)} km`;
+  document.getElementById("rangeCert").textContent = `공인 상온 ${fmt(car.range)} km`;
+  document.getElementById("costPerKm").textContent = `${fmt(costPerKm)}원 / km`;
+  document.getElementById("effUnitRate").textContent = `실효 단가 ${effUnitRate.toFixed(0)}원/kWh`;
+  document.getElementById("fullCost").textContent = `${fmt(fullCost)}원`;
+  document.getElementById("fullKwh").textContent = `결제 ${fullKwhBilled.toFixed(1)}kWh (손실 ${lossRate}%)`;
+  document.getElementById("qsEff").textContent = `${effReal.toFixed(2)}km`;
+  document.getElementById("qsRange").textContent = `${fmt(rangeApplied)}km`;
+  document.getElementById("qsFull").textContent = `${fmt(fullCost)}원`;
+
+  const maxBar = Math.max(totalEV, totalHEV, totalGas, 1);
+  document.getElementById("barEv").style.width = Math.min(100, (totalEV / maxBar) * 100).toFixed(1) + "%";
+  document.getElementById("barHev").style.width = Math.min(100, (totalHEV / maxBar) * 100).toFixed(1) + "%";
+  document.getElementById("barGas").style.width = Math.min(100, (totalGas / maxBar) * 100).toFixed(1) + "%";
+  document.getElementById("barEvLabel").textContent = `${car.name.split(" (")[0]} (EV)`;
+  document.getElementById("barHevLabel").textContent = `하이브리드 (${hevEff}km/L)`;
+  document.getElementById("barGasLabel").textContent = `휘발유차 (${gasEff}km/L)`;
+  document.getElementById("barEvText").textContent = `${fmt(totalEV)}원`;
+  document.getElementById("barHevText").textContent = `${fmt(totalHEV)}원`;
+  document.getElementById("barGasText").textContent = `${fmt(totalGas)}원`;
+  syncLogRatePlaceholder();
+  calcSoc();
+}
+
+function getLogs() {
+  const items = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(LOG_PREFIX)) {
+      try {
+        const obj = JSON.parse(localStorage.getItem(key));
+        if (obj && Number.isFinite(obj.kwh)) items.push({ key, ...obj });
+      } catch (e) {}
+    }
+  }
+  return items.sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.key.localeCompare(a.key));
+}
+
+let logSort = "date";
+let logMonth = "all";
+let editingKey = null;
+
+function openEditModal(item) {
+  editingKey = item.key;
+  document.getElementById("editDate").value = item.date || "";
+  document.getElementById("editRate").value = item.rate || "";
+  document.getElementById("editKwh").value = item.kwh || "";
+  document.getElementById("editAmount").value = item.kwh && item.rate ? Math.round(item.kwh * item.rate) : "";
+  document.getElementById("editKm").value = item.km || "";
+  document.getElementById("editNote").value = item.note || "";
+  document.getElementById("editLogModal").classList.add("open");
+}
+
+function closeEditModal() {
+  editingKey = null;
+  document.getElementById("editLogModal").classList.remove("open");
+}
+
+function renderLogs() {
+  const allLogs = getLogs();
+  const list = document.getElementById("logList");
+  const empty = document.getElementById("emptyMsg");
+  const filterRow = document.getElementById("logFilterRow");
+  const monthSel = document.getElementById("logMonthFilter");
+
+  // Populate month filter options
+  const months = [...new Set(allLogs.map(it => (it.date || "").slice(0, 7)).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+  const prevVal = logMonth;
+  monthSel.innerHTML = `<option value="all">전체 기간 (${allLogs.length}건)</option>` +
+    months.map(ym => `<option value="${ym}">${ym}</option>`).join("");
+  if (prevVal !== "all" && months.includes(prevVal)) monthSel.value = prevVal;
+  else { logMonth = "all"; monthSel.value = "all"; }
+
+  const filtered = logMonth === "all"
+    ? [...allLogs]
+    : allLogs.filter(it => (it.date || "").slice(0, 7) === logMonth);
+
+  if (logSort === "cost") {
+    filtered.sort((a, b) => (b.kwh * (b.rate || 0)) - (a.kwh * (a.rate || 0)));
+  } else {
+    filtered.sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.key.localeCompare(a.key));
+  }
+
+  filterRow.style.display = allLogs.length ? "grid" : "none";
+  list.innerHTML = "";
+  empty.style.display = filtered.length ? "none" : "block";
+
+  let sumKwh = 0, sumCost = 0, effKwh = 0, effKm = 0;
+  filtered.forEach(item => {
+    const cost = item.kwh * (item.rate || 0);
+    sumKwh += item.kwh; sumCost += cost;
+    if (item.km > 0 && item.kwh > 0) { effKwh += item.kwh; effKm += item.km; }
+    const row = document.createElement("div");
+    row.className = "row";
+    const effTxt = item.km > 0 ? ` · ${(item.km / item.kwh).toFixed(2)} km/kWh` : "";
+    const noteTxt = item.note ? ` · ${item.note}` : "";
+    row.innerHTML = `
+      <div class="row-main">
+        <p class="row-title">${item.date || "날짜 없음"} · ${item.kwh.toFixed(1)} kWh</p>
+        <p class="row-sub">${fmt(item.rate)}원/kWh${effTxt}${noteTxt}</p>
+      </div>
+      <div class="row-right"><p class="row-cost">${fmt(cost)}원</p></div>
+      <div class="row-actions">
+        <button type="button" class="edit-btn" aria-label="수정">수정</button>
+        <button type="button" class="del" aria-label="삭제">삭제</button>
+      </div>
+    `;
+    row.querySelector(".edit-btn").addEventListener("click", () => openEditModal(item));
+    row.querySelector(".del").addEventListener("click", () => {
+      if (editingKey === item.key) closeEditModal();
+      localStorage.removeItem(item.key);
+      renderLogs();
+    });
+    list.appendChild(row);
+  });
+
+  if (filtered.length) {
+    const scopeTxt = logMonth === "all" ? "전체" : logMonth;
+    const avgTxt = effKwh > 0 ? ` · 실평균 ${(effKm / effKwh).toFixed(2)} km/kWh` : "";
+    document.getElementById("logTopSummary").textContent = `${scopeTxt} ${filtered.length}건 · ${sumKwh.toFixed(1)}kWh · ${fmt(sumCost)}원${avgTxt}`;
+  } else {
+    document.getElementById("logTopSummary").textContent = allLogs.length ? `${logMonth} 기록 없음` : "기록 없음";
+  }
+
+  // Monthly bar chart (uses allLogs)
+  const monthWrap = document.getElementById("monthlyChartWrap");
+  const monthEl = document.getElementById("monthlyChart");
+  if (allLogs.length) {
+    const byMonth = {};
+    allLogs.forEach(it => {
+      const ym = (it.date || "").slice(0, 7) || "미지정";
+      byMonth[ym] = (byMonth[ym] || 0) + (it.kwh * (it.rate || 0));
+    });
+    const entries = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6);
+    const maxVal = Math.max(...entries.map(e => e[1]), 1);
+    monthEl.innerHTML = entries.map(([ym, val]) => `
+      <div class="bar-item">
+        <div class="bar-row"><span>${ym}</span><span>${fmt(val)}원</span></div>
+        <div class="bar-track"><div class="bar-fill ev" style="width:${Math.min(100, (val / maxVal) * 100).toFixed(1)}%"></div></div>
+      </div>
+    `).join("");
+    monthWrap.style.display = "block";
+  } else {
+    monthWrap.style.display = "none";
+  }
+}
+
+document.getElementById("logMonthFilter").addEventListener("change", () => {
+  logMonth = document.getElementById("logMonthFilter").value;
+  renderLogs();
+});
+document.querySelectorAll("button[data-sort]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    logSort = btn.dataset.sort;
+    document.querySelectorAll("button[data-sort]").forEach(b => b.classList.toggle("active", b === btn));
+    renderLogs();
+  });
+});
+
+document.getElementById("brandSelect").addEventListener("change", () => {
+  const b = document.getElementById("brandSelect").value;
+  buildSelect(b, null);
+  applyCar(getCarById(document.getElementById("carSelect").value), true);
+  calc();
+});
+document.getElementById("carSelect").addEventListener("change", () => {
+  applyCar(getCarById(document.getElementById("carSelect").value), true);
+  calc();
+});
+document.getElementById("purchaseMonth").addEventListener("change", () => {
+  localStorage.setItem("cfg_purchaseMonth", document.getElementById("purchaseMonth").value);
+  currentMode = "auto";
+  localStorage.setItem("cfg_mode", currentMode);
+  syncModeButtons();
+  calc();
+});
+document.querySelectorAll("button[data-mode]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentMode = btn.dataset.mode;
+    localStorage.setItem("cfg_mode", currentMode);
+    syncModeButtons();
+    calc();
+  });
+});
+["citySlider", "slowRatioSlider"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    const key = id === "citySlider" ? "cfg_cityRatio" : "cfg_slowRatio";
+    localStorage.setItem(key, document.getElementById(id).value);
+    calc();
+  });
+});
+["slowRate", "fastRate", "cardDiscount", "lossRate", "odo", "battery", "certEff", "gasPrice", "hevEff", "gasEff"].forEach(k => {
+  document.getElementById(k).addEventListener("input", () => {
+    localStorage.setItem("cfg_" + k, document.getElementById(k).value);
+    calc();
+  });
+});
+let logType = "slow";
+
+function getLogUnitRate() {
+  const manual = num("logRate");
+  if (manual > 0) return manual;
+  const discount = 1 - Math.min(80, Math.max(0, num("cardDiscount"))) / 100;
+  const raw = logType === "fast" ? Math.max(0, num("fastRate")) : Math.max(0, num("slowRate"));
+  return raw * discount;
+}
+
+function syncLogRatePlaceholder() {
+  const discount = 1 - Math.min(80, Math.max(0, num("cardDiscount"))) / 100;
+  const raw = logType === "fast" ? Math.max(0, num("fastRate")) : Math.max(0, num("slowRate"));
+  document.getElementById("logRate").placeholder = `${(raw * discount).toFixed(0)} (${logType === "fast" ? "급속" : "완속"})`;
+}
+
+function resyncLogPair() {
+  const kwh = num("logKwh");
+  const amt = num("logAmount");
+  const r = getLogUnitRate();
+  if (r <= 0) return;
+  if (kwh > 0) document.getElementById("logAmount").value = Math.round(kwh * r);
+  else if (amt > 0) document.getElementById("logKwh").value = (amt / r).toFixed(2);
+}
+
+document.querySelectorAll("button[data-logtype]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    logType = btn.dataset.logtype;
+    document.querySelectorAll("button[data-logtype]").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("logRate").value = "";
+    syncLogRatePlaceholder();
+    resyncLogPair();
+  });
+});
+
+document.getElementById("logRate").addEventListener("input", resyncLogPair);
+
+let syncingLog = false;
+document.getElementById("logKwh").addEventListener("input", () => {
+  if (syncingLog) return;
+  syncingLog = true;
+  const kwh = num("logKwh");
+  const r = getLogUnitRate();
+  document.getElementById("logAmount").value = kwh > 0 && r > 0 ? Math.round(kwh * r) : "";
+  syncingLog = false;
+});
+document.getElementById("logAmount").addEventListener("input", () => {
+  if (syncingLog) return;
+  syncingLog = true;
+  const amt = num("logAmount");
+  const r = getLogUnitRate();
+  document.getElementById("logKwh").value = amt > 0 && r > 0 ? (amt / r).toFixed(2) : "";
+  syncingLog = false;
+});
+["socStart", "socTarget"].forEach(id => {
+  document.getElementById(id).addEventListener("input", calcSoc);
+});
+document.querySelectorAll("button[data-kw]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    chargerKw = parseFloat(btn.dataset.kw) || 7;
+    document.querySelectorAll("button[data-kw]").forEach(b => b.classList.toggle("active", b === btn));
+    calcSoc();
+  });
+});
+
+document.getElementById("addLog").addEventListener("click", () => {
+  const rate = getLogUnitRate();
+  let kwh = num("logKwh");
+  const amt = num("logAmount");
+  if (kwh <= 0 && amt > 0 && rate > 0) kwh = amt / rate;
+  if (kwh <= 0) { document.getElementById("logAmount").focus(); return; }
+  const typeLabel = logType === "fast" ? "급속" : "완속";
+  const rawNote = document.getElementById("logNote").value.trim();
+  localStorage.setItem(LOG_PREFIX + Date.now(), JSON.stringify({
+    date: document.getElementById("logDate").value,
+    kwh: Number(kwh.toFixed(2)),
+    rate,
+    km: num("logKm"),
+    note: rawNote ? `${typeLabel} · ${rawNote}` : typeLabel
+  }));
+  document.getElementById("logKwh").value = "";
+  document.getElementById("logAmount").value = "";
+  document.getElementById("logKm").value = "";
+  document.getElementById("logNote").value = "";
+  renderLogs();
+});
+
+// Edit modal sync & actions
+let syncingEdit = false;
+document.getElementById("editKwh").addEventListener("input", () => {
+  if (syncingEdit) return;
+  syncingEdit = true;
+  const kwh = num("editKwh");
+  const r = num("editRate");
+  document.getElementById("editAmount").value = kwh > 0 && r > 0 ? Math.round(kwh * r) : "";
+  syncingEdit = false;
+});
+document.getElementById("editAmount").addEventListener("input", () => {
+  if (syncingEdit) return;
+  syncingEdit = true;
+  const amt = num("editAmount");
+  const r = num("editRate");
+  document.getElementById("editKwh").value = amt > 0 && r > 0 ? (amt / r).toFixed(2) : "";
+  syncingEdit = false;
+});
+document.getElementById("editRate").addEventListener("input", () => {
+  if (syncingEdit) return;
+  syncingEdit = true;
+  const r = num("editRate");
+  const kwh = num("editKwh");
+  const amt = num("editAmount");
+  if (kwh > 0 && r > 0) document.getElementById("editAmount").value = Math.round(kwh * r);
+  else if (amt > 0 && r > 0) document.getElementById("editKwh").value = (amt / r).toFixed(2);
+  syncingEdit = false;
+});
+document.getElementById("closeEditModal").addEventListener("click", closeEditModal);
+document.getElementById("cancelEditModal").addEventListener("click", closeEditModal);
+document.getElementById("editLogModal").addEventListener("click", (e) => {
+  if (e.target.id === "editLogModal") closeEditModal();
+});
+document.getElementById("saveEditModal").addEventListener("click", () => {
+  if (!editingKey) return;
+  const rate = num("editRate");
+  let kwh = num("editKwh");
+  const amt = num("editAmount");
+  if (kwh <= 0 && amt > 0 && rate > 0) kwh = amt / rate;
+  if (kwh <= 0) { document.getElementById("editAmount").focus(); return; }
+  localStorage.setItem(editingKey, JSON.stringify({
+    date: document.getElementById("editDate").value,
+    kwh: Number(kwh.toFixed(2)),
+    rate,
+    km: num("editKm"),
+    note: document.getElementById("editNote").value.trim()
+  }));
+  closeEditModal();
+  renderLogs();
+});
+
+function applyTheme(mode) {
+  const m = mode === "light" || mode === "dark" ? mode : "system";
+  if (m === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", m);
+  document.querySelectorAll('[data-theme]').forEach(btn => {
+    if (btn.tagName === "BUTTON") btn.classList.toggle("active", btn.dataset.theme === m);
+  });
+}
+
+function buildCsvHref() {
+  const logs = getLogs();
+  const header = "날짜,충전량(kWh),단가(원/kWh),금액(원),주행거리(km),전비(km/kWh),메모";
+  const rows = logs.map(it => {
+    const cost = Math.round(it.kwh * (it.rate || 0));
+    const eff = it.km > 0 && it.kwh > 0 ? (it.km / it.kwh).toFixed(2) : "";
+    const note = (it.note || "").replace(/"/g, '""');
+    return `${it.date || ""},${it.kwh},${it.rate || 0},${cost},${it.km || ""},${eff},"${note}"`;
+  });
+  const csv = "\uFEFF" + [header, ...rows].join("\n");
+  return "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+}
+
+// Settings modal & theme wiring
+applyTheme(localStorage.getItem("cfg_theme") || "system");
+const settingsModal = document.getElementById("settingsModal");
+document.getElementById("openSettings").addEventListener("click", () => {
+  document.getElementById("exportCsv").href = buildCsvHref();
+  document.getElementById("resetConfirm").classList.remove("open");
+  settingsModal.classList.add("open");
+});
+document.getElementById("closeSettings").addEventListener("click", () => settingsModal.classList.remove("open"));
+settingsModal.addEventListener("click", e => {
+  if (e.target === settingsModal) settingsModal.classList.remove("open");
+});
+document.querySelectorAll("button[data-theme]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const t = btn.dataset.theme;
+    localStorage.setItem("cfg_theme", t);
+    applyTheme(t);
+  });
+});
+document.getElementById("askReset").addEventListener("click", () => {
+  document.getElementById("resetConfirm").classList.add("open");
+});
+document.getElementById("cancelReset").addEventListener("click", () => {
+  document.getElementById("resetConfirm").classList.remove("open");
+});
+document.getElementById("doReset").addEventListener("click", () => {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+  keys.forEach(k => localStorage.removeItem(k));
+  applyTheme("system");
+  loadState();
+  calc();
+  renderLogs();
+  settingsModal.classList.remove("open");
+});
+
+// Splash screen (auto fade after 1300ms, tap to skip)
+const splashEl = document.getElementById("splash");
+const hideSplash = () => splashEl && splashEl.classList.add("hide");
+if (splashEl) {
+  setTimeout(hideSplash, 1300);
+  splashEl.addEventListener("click", hideSplash);
+}
+
+// Exit button & Capacitor native back-button support
+const exitAppNow = () => {
+  const cap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (cap && typeof cap.exitApp === "function") { cap.exitApp(); return; }
+  try { window.close(); } catch (e) {}
+  try { if (history.length > 1) history.back(); } catch (e) {}
+  document.getElementById("exitHint").style.display = "block";
+};
+document.getElementById("exitApp").addEventListener("click", exitAppNow);
+if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+  window.Capacitor.Plugins.App.addListener("backButton", () => {
+    const editM = document.getElementById("editLogModal");
+    const setM = document.getElementById("settingsModal");
+    if (editM && editM.classList.contains("open")) { closeEditModal(); return; }
+    if (setM && setM.classList.contains("open")) { setM.classList.remove("open"); return; }
+    const activeTab = document.querySelector(".tabs button.active");
+    if (activeTab && activeTab.dataset.tab !== "car") { switchTab("car"); return; }
+    exitAppNow();
+  });
+}
+
+// Tabs wiring (stored per device in sessionStorage)
+function switchTab(tab) {
+  const valid = ["log", "calc", "car"].includes(tab) ? tab : "log";
+  document.querySelectorAll(".tabs button").forEach(b => {
+    const active = b.dataset.tab === valid;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.querySelectorAll(".tab-panel").forEach(p => {
+    p.classList.toggle("active", p.id === "panel-" + valid);
+  });
+  try { sessionStorage.setItem("active_tab", valid); } catch (e) {}
+}
+document.querySelectorAll(".tabs button").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+try { switchTab(sessionStorage.getItem("active_tab") || "car"); } catch (e) {}
+
+loadState();
+calc();
+renderLogs();
+</script>
+</body>
+</html>
