@@ -1037,7 +1037,7 @@ const CARS = [
 ];
 
 const DEFAULTS = {
-  carId: "ev5-lr-2wd",
+  carId: "",
   purchaseMonth: "",
   mode: "auto",
   cityRatio: 55,
@@ -1096,6 +1096,10 @@ function buildSelect(selectedBrand, selectedCarId) {
   const bSel = document.getElementById("brandSelect");
   const cSel = document.getElementById("carSelect");
   if (!bSel.options.length) {
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = "브랜드 선택";
+    bSel.appendChild(ph);
     BRAND_ORDER.forEach(b => {
       const opt = document.createElement("option");
       opt.value = b;
@@ -1103,8 +1107,22 @@ function buildSelect(selectedBrand, selectedCarId) {
       bSel.appendChild(opt);
     });
   }
-  bSel.value = BRAND_ORDER.includes(selectedBrand) ? selectedBrand : BRAND_ORDER[0];
+  bSel.value = selectedBrand && BRAND_ORDER.includes(selectedBrand) ? selectedBrand : "";
   cSel.innerHTML = "";
+  if (!bSel.value) {
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = "차종 선택";
+    cSel.appendChild(ph);
+    cSel.value = "";
+    cSel.disabled = true;
+    return;
+  }
+  cSel.disabled = false;
+  const ph = document.createElement("option");
+  ph.value = "";
+  ph.textContent = "차종 선택";
+  cSel.appendChild(ph);
   const filtered = CARS.filter(c => c.brand === bSel.value);
   filtered.forEach(c => {
     const opt = document.createElement("option");
@@ -1115,13 +1133,24 @@ function buildSelect(selectedBrand, selectedCarId) {
   if (selectedCarId && filtered.some(c => c.id === selectedCarId)) {
     cSel.value = selectedCarId;
   } else {
-    cSel.value = filtered[0].id;
+    cSel.value = "";
   }
 }
 
-function getCarById(id) { return CARS.find(c => c.id === id) || CARS[0]; }
+function getCarById(id) { return id ? (CARS.find(c => c.id === id) || null) : null; }
 
 function applyCar(car, save) {
+  if (!car) {
+    document.getElementById("battery").value = "";
+    document.getElementById("certEff").value = "";
+    document.getElementById("carSpecLine").textContent = "브랜드와 차종을 선택해 주세요.";
+    if (save) {
+      localStorage.removeItem("cfg_carId");
+      localStorage.removeItem("cfg_battery");
+      localStorage.removeItem("cfg_certEff");
+    }
+    return;
+  }
   document.getElementById("battery").value = car.bat;
   document.getElementById("certEff").value = car.eff;
   document.getElementById("carSpecLine").textContent =
@@ -1142,7 +1171,7 @@ function syncModeButtons() {
 function loadState() {
   const savedCarId = localStorage.getItem("cfg_carId") || DEFAULTS.carId;
   const car = getCarById(savedCarId);
-  buildSelect(car.brand, car.id);
+  buildSelect(car ? car.brand : "", car ? car.id : "");
   applyCar(car, false);
 
   const savedBat = localStorage.getItem("cfg_battery");
@@ -1208,6 +1237,30 @@ function getEffectiveRate() {
 
 function calc() {
   const car = getCarById(document.getElementById("carSelect").value);
+  if (!car) {
+    document.getElementById("qsEff").textContent = "—";
+    document.getElementById("qsRange").textContent = "—";
+    document.getElementById("qsFull").textContent = "—";
+    document.getElementById("totalCost").textContent = "0";
+    document.getElementById("heroMeta").textContent = "내 차 · 설정 탭에서 브랜드와 차종을 선택해 주세요.";
+    document.getElementById("effApplied").textContent = "—";
+    document.getElementById("effReal").textContent = "차종 미선택";
+    document.getElementById("rangeApplied").textContent = "—";
+    document.getElementById("rangeCert").textContent = "차종 미선택";
+    document.getElementById("costPerKm").textContent = "—";
+    document.getElementById("fullCost").textContent = "—";
+    document.getElementById("fullKwh").textContent = "차종 미선택";
+    document.getElementById("socCost").textContent = "—";
+    document.getElementById("socKwh").textContent = "차종 미선택";
+    document.getElementById("socTime").textContent = "—";
+    document.getElementById("barEv").style.width = "0%";
+    document.getElementById("barHev").style.width = "0%";
+    document.getElementById("barGas").style.width = "0%";
+    document.getElementById("barEvText").textContent = "0원";
+    document.getElementById("barHevText").textContent = "0원";
+    document.getElementById("barGasText").textContent = "0원";
+    return;
+  }
   const odo = Math.max(0, num("odo"));
   const bat = Math.max(1, num("battery"));
   const certEff = Math.max(0.5, num("certEff"));
