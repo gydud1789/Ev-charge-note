@@ -21,11 +21,12 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Add Android platform
+      - name: Add Android platform and apply custom icons
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+          cp -rf android-icons/res/* android/app/src/main/res/
           npx cap sync android
 
       - name: Build Release AAB and Debug APK
